@@ -61,8 +61,8 @@ function Feed() {
       }
     };
 
-    fetchFeed();
     if (user) {
+      fetchFeed();
       fetchSavedPosts();
     }
   }, [user]);

@@ -18,6 +18,7 @@ function SuggestedUsers() {
 
   useEffect(() => {
     const fetchSuggested = async () => {
+      if (!currentUser) return;
       try {
         const response = await API.get("/users/suggested");
         const usersList = response.data.users || response.data;
@@ -30,7 +31,7 @@ function SuggestedUsers() {
     };
 
     fetchSuggested();
-  }, []);
+  }, [currentUser]);
 
   const handleFollow = async (userId: string) => {
     try {

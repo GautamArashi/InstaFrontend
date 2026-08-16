@@ -28,13 +28,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     const checkAuth = async () => {
       try {
         const response = await API.get("/auth/me");
-        const currentUser = response.data.user;
+        const currentUser = response.data.user || response.data;
         setUser(currentUser);
         if (currentUser?._id) {
           socket.connect();
           socket.emit("join", currentUser._id);
         }
       } catch {
+        localStorage.removeItem("token");
         setUser(null);
       } finally {
         setLoading(false);
@@ -51,7 +52,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     fullName: string;
   }): Promise<void> => {
     const response = await API.post("/auth/signup", data);
-    const currentUser = response.data.user;
+    const currentUser = response.data.user || response.data;
+    const token = response.data.token;
+    if (token) {
+      localStorage.setItem("token", token);
+    }
     setUser(currentUser);
     if (currentUser?._id) {
       socket.connect();
@@ -64,7 +69,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     password: string;
   }): Promise<void> => {
     const response = await API.post("/auth/login", data);
-    const currentUser = response.data.user;
+    const currentUser = response.data.user || response.data;
+    const token = response.data.token;
+    if (token) {
+      localStorage.setItem("token", token);
+    }
     setUser(currentUser);
     if (currentUser?._id) {
       socket.connect();
@@ -73,9 +82,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   };
 
   const logout = async (): Promise<void> => {
-    await API.post("/auth/logout");
-    socket.disconnect();
-    setUser(null);
+    try {
+      await API.post("/auth/logout");
+    } catch (err) {
+      console.error("Logout API call failed:", err);
+    } finally {
+      localStorage.removeItem("token");
+      socket.disconnect();
+      setUser(null);
+    }
   };
 
   return (
